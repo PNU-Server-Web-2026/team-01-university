@@ -26,5 +26,23 @@ services:
       retries: 10
       start_period: 10s
 
+  # Сервіс API з'явиться в ЛР9 (потрібен Dockerfile). Папка файлів — окремий
+  # volume, щоб завантажені файли не зникали при перестворенні контейнера.
+  # api:
+  #   build: ./src/UniversityManagement.Api
+  #   container_name: university_api
+  #   restart: unless-stopped
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   environment:
+  #     ASPNETCORE_ENVIRONMENT: Production
+  #     ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-university};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+  #   ports:
+  #     - "8080:8080"
+  #   volumes:
+  #     - file-storage:/app/uploads
+
 volumes:
   db-data:
+  file-storage:
