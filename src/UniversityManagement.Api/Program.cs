@@ -1,6 +1,7 @@
 using UniversityManagement.Api.Data;
 using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Features.Courses;
+using UniversityManagement.Api.Features.Departments;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -25,6 +26,7 @@ builder.Services.AddOptions<UniversityOptions>()
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
+builder.Services.AddDepartmentsFeature();
 builder.Services.AddCoursesFeature();
 
 var app = builder.Build();
