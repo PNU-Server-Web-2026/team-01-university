@@ -1,5 +1,6 @@
 using UniversityManagement.Api.Data;
 using UniversityManagement.Api.Common;
+using UniversityManagement.Api.Features.Courses;
 using Microsoft.EntityFrameworkCore;
 using UniversityManagement.Api.Features.StudyGroups;
 
@@ -19,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 builder.Services.AddStudyGroupsFeature();
+builder.Services.AddCoursesFeature();
 
 var app = builder.Build();
 
