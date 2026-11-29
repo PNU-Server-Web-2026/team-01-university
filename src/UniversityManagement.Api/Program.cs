@@ -1,5 +1,6 @@
 using UniversityManagement.Api.Data;
 using UniversityManagement.Api.Common;
+using UniversityManagement.Api.Features.Courses;
 using Microsoft.EntityFrameworkCore;
 using UniversityManagement.Api.Features.Cors;
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,7 @@ builder.Services.AddCorsFeature(builder.Configuration);
 
 
 
+builder.Services.AddCoursesFeature();
 
 var app = builder.Build();
 
