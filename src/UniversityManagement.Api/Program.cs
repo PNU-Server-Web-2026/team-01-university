@@ -31,6 +31,7 @@ var app = builder.Build();
 
 // HTTP-конвеєр.
 app.UseSerilogRequestLogging();
+app.UseOutputCache();
 
 if (app.Environment.IsDevelopment())
 {

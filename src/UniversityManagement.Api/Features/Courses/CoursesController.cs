@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace UniversityManagement.Api.Features.Courses;
 
@@ -9,17 +10,28 @@ namespace UniversityManagement.Api.Features.Courses;
 [Route("api/courses")]
 public class CoursesController : ControllerBase
 {
-    private readonly ICourseService _courseService;
+    /// <summary>Назва output-cache політики для списку курсів.</summary>
+    public const string CachePolicyName = "courses";
 
-    public CoursesController(ICourseService courseService)
+    /// <summary>Тег кешу, за яким інвалідуються відповіді списку курсів.</summary>
+    public const string CacheTag = "courses";
+
+    private readonly ICourseService _courseService;
+    private readonly IOutputCacheStore _outputCacheStore;
+
+    public CoursesController(ICourseService courseService, IOutputCacheStore outputCacheStore)
     {
         _courseService = courseService;
+        _outputCacheStore = outputCacheStore;
     }
 
     /// <summary>
     /// GET /api/courses — отримати всі курси.
+    /// Відповідь кешується (політика <see cref="CachePolicyName"/>),
+    /// інвалідація — за тегом <see cref="CacheTag"/> при змінах.
     /// </summary>
     [HttpGet]
+    [OutputCache(PolicyName = CachePolicyName)]
     [ProducesResponseType(typeof(IEnumerable<CourseResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<CourseResponse>>> GetAll(CancellationToken cancellationToken)
     {
@@ -55,6 +67,7 @@ public class CoursesController : ControllerBase
         CancellationToken cancellationToken)
     {
         var course = await _courseService.CreateAsync(request, cancellationToken);
+        await _outputCacheStore.EvictByTagAsync(CacheTag, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = course.Id }, course);
     }
 
@@ -76,6 +89,7 @@ public class CoursesController : ControllerBase
             return NotFound();
         }
 
+        await _outputCacheStore.EvictByTagAsync(CacheTag, cancellationToken);
         return NoContent();
     }
 
@@ -93,6 +107,7 @@ public class CoursesController : ControllerBase
             return NotFound();
         }
 
+        await _outputCacheStore.EvictByTagAsync(CacheTag, cancellationToken);
         return NoContent();
     }
 }

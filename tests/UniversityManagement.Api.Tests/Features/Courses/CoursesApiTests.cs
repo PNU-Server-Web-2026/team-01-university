@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
 using UniversityManagement.Api.Features.Courses;
 
@@ -9,12 +10,16 @@ public class CoursesApiTests : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client;
     private readonly ICourseService _courseService;
+    private readonly IOutputCacheStore _outputCacheStore;
 
     public CoursesApiTests(ApiFactory factory)
     {
         _client = factory.CreateClient();
         _courseService = factory.Services.GetRequiredService<ICourseService>();
+        _outputCacheStore = factory.Services.GetRequiredService<IOutputCacheStore>();
         _courseService.Clear();
+        _outputCacheStore.EvictByTagAsync(CoursesController.CacheTag, CancellationToken.None)
+            .GetAwaiter().GetResult();
     }
 
     [Fact]
@@ -208,5 +213,36 @@ public class CoursesApiTests : IClassFixture<ApiFactory>
         var courses = await response.Content.ReadFromJsonAsync<List<CourseResponse>>();
         Assert.NotNull(courses);
         Assert.Equal(2, courses.Count);
+    }
+
+    [Fact]
+    public async Task GetAll_OutputCache_EvictsOnCreate_ReturnsFreshData()
+    {
+        // GET → відповідь кешується
+        var first = await _client.GetAsync("/api/courses");
+        var firstCourses = await first.Content.ReadFromJsonAsync<List<CourseResponse>>();
+        Assert.NotNull(firstCourses);
+        Assert.Empty(firstCourses);
+
+        // Зміна даних в обхід API не інвалідує кеш — GET віддає стару відповідь
+        await _courseService.CreateAsync(
+            new CreateCourseRequest("Bypassed Cache", "BC-1", 1, 10, 1));
+
+        var cached = await _client.GetAsync("/api/courses");
+        var cachedCourses = await cached.Content.ReadFromJsonAsync<List<CourseResponse>>();
+        Assert.NotNull(cachedCourses);
+        Assert.Empty(cachedCourses);
+
+        // POST через API → EvictByTagAsync інвалідує кеш
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/courses",
+            new CreateCourseRequest("Fresh Course", "FC-1", 2, 20, 1));
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var fresh = await _client.GetAsync("/api/courses");
+        var freshCourses = await fresh.Content.ReadFromJsonAsync<List<CourseResponse>>();
+        Assert.NotNull(freshCourses);
+        Assert.Equal(2, freshCourses.Count);
+        Assert.Contains(freshCourses, c => c.Title == "Fresh Course");
     }
 }
