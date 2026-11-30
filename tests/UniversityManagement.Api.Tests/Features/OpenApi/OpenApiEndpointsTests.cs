@@ -41,7 +41,7 @@ public class OpenApiEndpointsTests : IClassFixture<ApiFactory>
             .GetProperty("get");
 
         Assert.True(ping.TryGetProperty("summary", out var summary));
-        Assert.False(string.IsNullOrWhiteSpace(summary.GetString()));
+Assert.Equal("GET /api/ping — повертає \"pong\" і поточний час UTC.", summary.GetString());
     }
 
     [Fact]
