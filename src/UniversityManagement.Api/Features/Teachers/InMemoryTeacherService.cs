@@ -4,40 +4,75 @@ namespace UniversityManagement.Api.Features.Teachers;
 
 public class InMemoryTeacherService : ITeacherService
 {
-    private readonly ConcurrentDictionary<int, TeacherResponse> _teachers = new();
+    private sealed record Teacher(
+        int Id,
+        string FirstName,
+        string LastName,
+        string Email,
+        AcademicTitle AcademicTitle);
+
+    private readonly ConcurrentDictionary<int, Teacher> _teachers = new();
 
     private int _currentId = 0;
 
+    private static TeacherResponse ToResponse(Teacher teacher)
+    {
+        return new TeacherResponse(
+            teacher.Id,
+            teacher.FirstName,
+            teacher.LastName,
+            teacher.Email,
+            teacher.AcademicTitle);
+    }
+
     public Task<IEnumerable<TeacherResponse>> GetAllAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult<IEnumerable<TeacherResponse>>(_teachers.Values);
+        return Task.FromResult<IEnumerable<TeacherResponse>>(
+            _teachers.Values.Select(ToResponse).ToArray());
     }
 
     public Task<TeacherResponse?> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
-        _teachers.TryGetValue(id, out var teacher);
-        return Task.FromResult(teacher);
+        return Task.FromResult<TeacherResponse?>(
+            _teachers.TryGetValue(id, out var teacher)
+                ? ToResponse(teacher)
+                : null);
     }
 
     public Task<TeacherResponse> CreateAsync(CreateTeacherRequest request, CancellationToken cancellationToken)
     {
         var id = Interlocked.Increment(ref _currentId);
 
-        var teacher = new TeacherResponse(id, request.FirstName, request.LastName, request.Email, request.AcademicTitle);
+        var teacher = new Teacher(
+            id,
+            request.FirstName,
+            request.LastName,
+            request.Email,
+            request.AcademicTitle);
+
         _teachers.TryAdd(id, teacher);
 
-        return Task.FromResult(teacher);
+        return Task.FromResult(ToResponse(teacher));
     }
 
     public Task<bool> UpdateAsync(int id, UpdateTeacherRequest request, CancellationToken cancellationToken)
     {
-        if (!_teachers.ContainsKey(id))
-            return Task.FromResult(false);
+        while (_teachers.TryGetValue(id, out var current))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
 
-        var updatedTeacher = new TeacherResponse(id, request.FirstName, request.LastName, request.Email, request.AcademicTitle);
-        _teachers[id] = updatedTeacher;
+            var updatedTeacher = new Teacher(
+                id,
+                request.FirstName,
+                request.LastName,
+                request.Email,
+                request.AcademicTitle);
 
-        return Task.FromResult(true);
+            if (_teachers.TryUpdate(id, updatedTeacher, current))
+                return Task.FromResult(true);
+        }
+
+        return Task.FromResult(false);
     }
 
     public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
