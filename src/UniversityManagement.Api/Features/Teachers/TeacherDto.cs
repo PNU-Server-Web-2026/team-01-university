@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace UniversityManagement.Api.Features.Teachers;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AcademicTitle
 {
     Assistant,
