@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Xunit;
 
@@ -18,7 +19,7 @@ public class OpenApiEndpointsTests : IClassFixture<ApiFactory>
     {
         var client = _factory.WithWebHostBuilder(b => b.UseEnvironment("Development")).CreateClient();
 
-        var scalarResponse = await client.GetAsync("/scalar/v1"); 
+        var scalarResponse = await client.GetAsync("/scalar/v1");
         var openApiResponse = await client.GetAsync("/openapi/v1.json");
 
         Assert.Equal(HttpStatusCode.OK, scalarResponse.StatusCode);
@@ -26,9 +27,21 @@ public class OpenApiEndpointsTests : IClassFixture<ApiFactory>
 
         var json = await openApiResponse.Content.ReadAsStringAsync();
 
-        Assert.Contains("University Management API", json);
+        using var document = JsonDocument.Parse(json);
 
-        Assert.Contains("Ping", json, StringComparison.OrdinalIgnoreCase);
+        var info = document.RootElement.GetProperty("info");
+
+        Assert.Equal("University Management API", info.GetProperty("title").GetString());
+        Assert.Equal("v1", info.GetProperty("version").GetString());
+        Assert.Equal("API для управління університетом", info.GetProperty("description").GetString());
+
+        var ping = document.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/ping")
+            .GetProperty("get");
+
+        Assert.True(ping.TryGetProperty("summary", out var summary));
+        Assert.False(string.IsNullOrWhiteSpace(summary.GetString()));
     }
 
     [Fact]
@@ -37,9 +50,11 @@ public class OpenApiEndpointsTests : IClassFixture<ApiFactory>
         var client = _factory.WithWebHostBuilder(b => b.UseEnvironment("Production")).CreateClient();
 
         var scalarResponse = await client.GetAsync("/scalar/v1");
+        var scalarRootResponse = await client.GetAsync("/scalar");
         var openApiResponse = await client.GetAsync("/openapi/v1.json");
 
         Assert.Equal(HttpStatusCode.NotFound, scalarResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, scalarRootResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, openApiResponse.StatusCode);
     }
 }
