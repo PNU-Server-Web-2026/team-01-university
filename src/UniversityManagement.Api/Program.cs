@@ -3,8 +3,15 @@ using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Common.Files;
 using UniversityManagement.Api.Features.Courses;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSerilog((serviceProvider, loggerConfiguration) =>
+    loggerConfiguration
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(serviceProvider)
+        .Enrich.FromLogContext());
 
 // Сервіси. Реєстрацію сервісів конкретних фіч додавайте через extension-методи
 // у папці фічі (наприклад, builder.Services.AddHotelsFeature();), див. CONTRIBUTING.md.
@@ -25,6 +32,8 @@ builder.Services.AddFileStorage();
 var app = builder.Build();
 
 // HTTP-конвеєр.
+app.UseSerilogRequestLogging();
+
 if (app.Environment.IsDevelopment())
 {
     // OpenAPI-документ: /openapi/v1.json
