@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using UniversityManagement.Api.Common;
 
 namespace UniversityManagement.Api.Features.Courses;
 
@@ -7,6 +9,7 @@ namespace UniversityManagement.Api.Features.Courses;
 /// </summary>
 [ApiController]
 [Route("api/courses")]
+[EnableRateLimiting(RateLimitingOptions.PolicyName)]
 public class CoursesController : ControllerBase
 {
     private readonly ICourseService _courseService;
