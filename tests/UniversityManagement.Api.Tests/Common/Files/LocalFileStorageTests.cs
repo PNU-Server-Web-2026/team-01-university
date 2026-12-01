@@ -79,9 +79,29 @@ public sealed class LocalFileStorageTests : IDisposable
         Assert.False(await _storage.DeleteAsync(key));
     }
 
+    [Fact]
+    public async Task SaveAsync_EachCallGeneratesUniqueKey()
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var i = 0; i < 5; i++)
+        {
+            var key = await _storage.SaveAsync(new MemoryStream(new byte[] { (byte)i }), "bin");
+            Assert.True(keys.Add(key), $"Duplicate key generated: {key}");
+        }
+    }
+
+    [Fact]
+    public async Task SaveAsync_NullStream_Throws()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() => _storage.SaveAsync(null!, "txt"));
+    }
+
     [Theory]
     [InlineData("../../etc/passwd")]
     [InlineData("..\\..\\windows\\system32\\drivers\\etc\\hosts")]
+    [InlineData("/etc/passwd")]
+    [InlineData("C:\\Windows\\win.ini")]
     [InlineData("subdir/file.txt")]
     [InlineData("..")]
     [InlineData("")]
@@ -93,6 +113,7 @@ public sealed class LocalFileStorageTests : IDisposable
     [Theory]
     [InlineData("../../etc/passwd")]
     [InlineData("..\\..\\windows\\system32\\drivers\\etc\\hosts")]
+    [InlineData("/etc/passwd")]
     [InlineData("subdir/file.txt")]
     public async Task DeleteAsync_PathTraversalKey_Throws(string key)
     {

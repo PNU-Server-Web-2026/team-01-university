@@ -14,7 +14,9 @@ public static class FileStorageServiceCollectionExtensions
     public static IServiceCollection AddFileStorage(this IServiceCollection services)
     {
         services.AddOptions<FileStorageOptions>()
-            .BindConfiguration(FileStorageOptions.SectionName);
+            .BindConfiguration(FileStorageOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         return services;

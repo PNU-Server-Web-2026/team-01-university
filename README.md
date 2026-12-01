@@ -74,6 +74,21 @@ Host=localhost;Port=5432;Database=university;Username=postgres;Password=postgres
 dotnet user-secrets set "ConnectionStrings:Default" "Host=...;..." --project src/UniversityManagement.Api
 ```
 
+### Сховище файлів
+
+Робота з файлами ізольована за інтерфейсом `IFileStorage`, типова реалізація — `LocalFileStorage` (локальна папка). Коренева папка задається в конфігурації:
+
+```json
+"FileStorage": {
+  "RootPath": "uploads"
+}
+```
+
+- Відносний шлях рахується від робочої директорії застосунку, папка створюється автоматично.
+- Імена файлів генеруються як `{Guid}.{розширення}` — оригінальна назва файлу не використовується як шлях.
+- Ключі валідуються після `Path.GetFullPath`: вихід за межі кореневої папки (path traversal) заборонений.
+- У Docker папка файлів монтується як volume `file-storage` (див. `docker-compose.yml`).
+
 ## Структура рішення
 
 ```
