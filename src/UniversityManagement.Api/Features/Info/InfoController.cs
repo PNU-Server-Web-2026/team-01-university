@@ -1,10 +1,13 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using UniversityManagement.Api.Common;
 
 namespace UniversityManagement.Api.Features.Info;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting(RateLimitingOptions.PolicyName)]
 public sealed class InfoController(IHostEnvironment environment) : ControllerBase
 {
     [HttpGet]

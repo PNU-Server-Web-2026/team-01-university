@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using UniversityManagement.Api.Common;
 
 namespace UniversityManagement.Api.Features.Ping;
 
@@ -7,6 +9,7 @@ namespace UniversityManagement.Api.Features.Ping;
 /// </summary>
 [ApiController]
 [Route("api/ping")]
+[EnableRateLimiting(RateLimitingOptions.PolicyName)]
 public class PingController : ControllerBase
 {
     /// <summary>
