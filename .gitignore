@@ -481,3 +481,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Code coverage reports (coverlet / ReportGenerator)
+coverage/
+coverage-report/
