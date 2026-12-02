@@ -44,11 +44,11 @@ erDiagram
 
     Student {
         int Id PK
-        string FirstName
-        string LastName 
-        string Email "Унікальне"
-        string RecordBookNumber "Унікальне, 8 цифр"
-        date Birthday
+        string FirstName "До 100 символів"
+        string LastName "До 100 символів"
+        string Email "Унікальне, до 255 символів"
+        string RecordBookNumber "Унікальне, рівно 8 цифр"
+        date BirthDate
         int StudyGroupId FK
         string PhotoUrl "Шлях до файлу"
     }
