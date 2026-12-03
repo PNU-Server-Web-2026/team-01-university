@@ -11,11 +11,8 @@ public class DepartmentConfiguration : IEntityTypeConfiguration<Department>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Department> builder)
     {
-        builder.ToTable("Departments", t =>
-        {
-            // Обмеження формату Code на рівні PostgreSQL: 2-10 великих латинських літер
-            t.HasCheckConstraint("CK_Departments_Code_Format", "\"Code\" ~ '^[A-Z]{2,10}$'");
-        });
+        builder.ToTable("Departments", table =>
+            table.HasCheckConstraint("CK_Departments_Code_Format", "\"Code\" ~ '^[A-Z]{2,10}$'"));
 
         builder.HasKey(d => d.Id);
 
@@ -26,9 +23,6 @@ public class DepartmentConfiguration : IEntityTypeConfiguration<Department>
         builder.Property(d => d.Code)
             .IsRequired()
             .HasMaxLength(10);
-
-        builder.HasIndex(d => d.Code)
-            .IsUnique();
 
         builder.Property(d => d.Faculty)
             .HasMaxLength(200);
