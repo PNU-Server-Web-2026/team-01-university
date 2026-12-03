@@ -27,9 +27,6 @@ public class TeacherConfiguration : IEntityTypeConfiguration<Teacher>
             .IsRequired()
             .HasMaxLength(255);
 
-        builder.HasIndex(t => t.Email)
-            .IsUnique();
-
         builder.Property(t => t.AcademicTitle)
             .IsRequired()
             .HasConversion<string>()
