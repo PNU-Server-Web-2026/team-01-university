@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -26,12 +26,6 @@ namespace UniversityManagement.Api.Migrations
                     table.PrimaryKey("PK_Departments", x => x.Id);
                     table.CheckConstraint("CK_Departments_Code_Format", "\"Code\" ~ '^[A-Z]{2,10}$'");
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Departments_Code",
-                table: "Departments",
-                column: "Code",
-                unique: true);
         }
 
         /// <inheritdoc />
