@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -26,12 +26,6 @@ namespace UniversityManagement.Api.Migrations
                 {
                     table.PrimaryKey("PK_Teachers", x => x.Id);
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Teachers_Email",
-                table: "Teachers",
-                column: "Email",
-                unique: true);
         }
 
         /// <inheritdoc />

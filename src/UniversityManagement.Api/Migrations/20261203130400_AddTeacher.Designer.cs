@@ -11,7 +11,7 @@ using UniversityManagement.Api.Data;
 namespace UniversityManagement.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261126214454_AddTeacher")]
+    [Migration("20261203130400_AddTeacher")]
     partial class AddTeacher
     {
         /// <inheritdoc />
@@ -19,7 +19,7 @@ namespace UniversityManagement.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -53,9 +53,6 @@ namespace UniversityManagement.Api.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
 
                     b.ToTable("Teachers", (string)null);
                 });
