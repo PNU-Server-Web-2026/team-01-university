@@ -18,11 +18,11 @@ erDiagram
 
     Teacher {
         int Id PK
-        string FirstName
-        string LastName 
-        string Email "Унікальне"
-        string Rank "enum: Assistant, SeniorLecturer, AssociateProfessor, Professor"
-        int DepartmentId FK
+        string FirstName "Обов'язкове, max 100"
+        string LastName "Обов'язкове, max 100"
+        string Email "Обов'язкове, max 255"
+        string AcademicTitle "Обов'язкове, enum як рядок: Assistant, SeniorLecturer, AssociateProfessor, Professor"
+        int DepartmentId FK "Зв'язок із Department (задача #30)"
     }
 
     Course {
