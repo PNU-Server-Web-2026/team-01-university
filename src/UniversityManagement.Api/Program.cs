@@ -3,6 +3,7 @@ using UniversityManagement.Api.Features.Health;
 using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Features.Courses;
 using Microsoft.EntityFrameworkCore;
+using UniversityManagement.Api.Features.Teachers;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +23,8 @@ builder.Services.AddOptions<UniversityOptions>()
     .BindConfiguration(UniversityOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+builder.Services.AddTeachersFeature();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
