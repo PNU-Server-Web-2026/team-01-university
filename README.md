@@ -101,3 +101,11 @@ dotnet user-secrets set "ConnectionStrings:Default" "Host=...;..." --project src
 
 Коротко: **issue → гілка від `dev` → PR у `dev` → рев'ю → захист → merge**.
 Повні правила (іменування гілок, коміти, рев'ю, ліміти WIP, міграції) — у [CONTRIBUTING.md](CONTRIBUTING.md).
+
+
+## Покриття тестами
+
+CI збирає покриття коду тестами (coverlet) і публікує підсумок у Summary кожного запуску GitHub Actions
+(Actions → потрібний запуск → Summary). Міграції та згенерований код з покриття виключено.
+
+[![CI](https://github.com/PNU-Server-Web-2026/team-01-university/actions/workflows/ci.yml/badge.svg)](https://github.com/PNU-Server-Web-2026/team-01-university/actions/workflows/ci.yml)
