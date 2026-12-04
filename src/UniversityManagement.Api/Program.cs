@@ -17,6 +17,9 @@ builder.Services.AddSerilog((serviceProvider, loggerConfiguration) =>
 // у папці фічі (наприклад, builder.Services.AddHotelsFeature();), див. CONTRIBUTING.md.
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+// Абстракція часу: час беремо через TimeProvider, а не напряму із системного годинника,
+// щоб у тестах його можна було підмінити (FakeTimeProvider).
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddOpenApi();
 builder.Services.AddOptions<UniversityOptions>()
     .BindConfiguration(UniversityOptions.SectionName)
