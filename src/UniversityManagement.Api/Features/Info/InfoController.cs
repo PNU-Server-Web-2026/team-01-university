@@ -5,7 +5,7 @@ namespace UniversityManagement.Api.Features.Info;
 
 [ApiController]
 [Route("api/[controller]")]
-public sealed class InfoController(IHostEnvironment environment) : ControllerBase
+public sealed class InfoController(IHostEnvironment environment, TimeProvider timeProvider) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<InfoResponse>(StatusCodes.Status200OK)]
@@ -23,7 +23,7 @@ public sealed class InfoController(IHostEnvironment environment) : ControllerBas
             Name: "University Management API",
             Version: cleanVersion,
             Environment: environment.EnvironmentName,
-            ServerTimeUtc: DateTimeOffset.UtcNow
+            ServerTimeUtc: timeProvider.GetUtcNow()
         );
 
         return Ok(response);
