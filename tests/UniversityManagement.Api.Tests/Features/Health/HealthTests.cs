@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 
@@ -23,9 +23,13 @@ public class HealthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Health_Ready_ReturnsServiceUnavailable_WhenDatabaseIsNotAvailable()
     {
-        using var noDb = factory.WithWebHostBuilder(b => b.UseSetting(
-            "ConnectionStrings:Default",
-            "Host=127.0.0.1;Port=1;Database=x;Username=x;Password=x;Timeout=1"));
+        using var noDb = factory.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Testing:UseSqlite", "false");
+            b.UseSetting(
+                "ConnectionStrings:Default",
+                "Host=127.0.0.1;Port=1;Database=x;Username=x;Password=x;Timeout=1");
+        });
         var response = await noDb.CreateClient().GetAsync("/health/ready");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Core;
 using UniversityManagement.Api.Data;
@@ -36,8 +37,16 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
 
-        builder.ConfigureServices(services =>
+        builder.ConfigureServices((context, services) =>
         {
+            if (context.Configuration["Testing:UseSqlite"] == "false")
+            {
+                // Some tests (e.g. health readiness) need the real provider to
+                // exercise unavailable-database behavior.
+                services.AddSingleton<ILogEventSink>(LogSink);
+                return;
+            }
+
             // Program.cs реєструє AppDbContext з Npgsql. EF Core додає сервіси
             // провайдера в application service provider, тому спочатку прибираємо
             // всі EF/Npgsql-реєстрації, а потім додаємо контекст знову на SQLite.
