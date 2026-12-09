@@ -1,4 +1,5 @@
 using UniversityManagement.Api.Data;
+using UniversityManagement.Api.Features.Health;
 using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Features.Courses;
 using UniversityManagement.Api.Features.Departments;
@@ -27,6 +28,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 builder.Services.AddDepartmentsFeature();
+builder.Services.AddHealthFeature();
 builder.Services.AddCoursesFeature();
 
 var app = builder.Build();
@@ -41,6 +43,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapHealthFeature();
 
 app.Run();
 
