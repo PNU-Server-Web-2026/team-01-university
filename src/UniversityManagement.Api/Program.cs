@@ -1,9 +1,8 @@
-﻿using UniversityManagement.Api.Data;
+﻿using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Data;
-using UniversityManagement.Api.Features.Health;
-using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Features.Auth;
 using UniversityManagement.Api.Features.Courses;
+using UniversityManagement.Api.Features.Health;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
