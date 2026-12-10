@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.DependencyInjection;
 using UniversityManagement.Api.Data;
 
 namespace UniversityManagement.Api.Features.Health;
@@ -44,7 +44,6 @@ public static class HealthFeatureExtensions
                 durationMs = e.Value.Duration.TotalMilliseconds
             })
         };
-
         await context.Response.WriteAsJsonAsync(result);
     }
 }
