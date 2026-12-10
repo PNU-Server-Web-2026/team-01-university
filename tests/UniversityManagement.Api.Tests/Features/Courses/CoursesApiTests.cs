@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using UniversityManagement.Api.Features.Courses;
 
 namespace UniversityManagement.Api.Tests.Features.Courses;
@@ -244,5 +247,88 @@ public class CoursesApiTests : IClassFixture<ApiFactory>
         Assert.NotNull(freshCourses);
         Assert.Equal(2, freshCourses.Count);
         Assert.Contains(freshCourses, c => c.Title == "Fresh Course");
+    }
+
+    [Fact]
+    public async Task GetAll_OutputCache_ConcurrentMutation_DoesNotStoreStaleResponse()
+    {
+        using var factory = new SlowCoursesApiFactory();
+        using var client = factory.CreateClient();
+
+        // GET починається до мутації і блокується після читання даних.
+        var slowGetTask = client.GetAsync("/api/courses");
+        await factory.Service.GetAllStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Мутація змінює дані та інвалідує кеш, поки GET ще не завершився.
+        var createResponse = await client.PostAsJsonAsync(
+            "/api/courses",
+            new CreateCourseRequest("Created During Slow Get", "RACE-1", 3, 25, 1));
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        factory.Service.AllowGetAllToContinue.TrySetResult();
+
+        var slowGetResponse = await slowGetTask;
+        slowGetResponse.EnsureSuccessStatusCode();
+
+        // Наступний GET не має отримати стару відповідь, яку міг записати повільний GET.
+        var finalResponse = await client.GetAsync("/api/courses");
+        var finalCourses = await finalResponse.Content.ReadFromJsonAsync<List<CourseResponse>>();
+
+        Assert.NotNull(finalCourses);
+        Assert.Contains(finalCourses, c => c.Title == "Created During Slow Get");
+    }
+
+    private sealed class SlowCoursesApiFactory : WebApplicationFactory<Program>
+    {
+        public SlowCourseService Service { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ICourseService>();
+                services.AddSingleton<ICourseService>(Service);
+            });
+        }
+    }
+
+    private sealed class SlowCourseService : ICourseService
+    {
+        private readonly InMemoryCourseService _inner = new();
+
+        public TaskCompletionSource GetAllStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource AllowGetAllToContinue { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<CourseResponse?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => _inner.GetByIdAsync(id, cancellationToken);
+
+        public async Task<IEnumerable<CourseResponse>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            var courses = await _inner.GetAllAsync(cancellationToken);
+
+            // Блокуємо лише контрольований GET, щоб відтворити гонку.
+            if (!GetAllStarted.Task.IsCompleted)
+            {
+                GetAllStarted.TrySetResult();
+                await AllowGetAllToContinue.Task.WaitAsync(cancellationToken);
+            }
+
+            return courses;
+        }
+
+        public Task<CourseResponse> CreateAsync(CreateCourseRequest request, CancellationToken cancellationToken = default)
+            => _inner.CreateAsync(request, cancellationToken);
+
+        public Task<CourseResponse?> UpdateAsync(int id, UpdateCourseRequest request, CancellationToken cancellationToken = default)
+            => _inner.UpdateAsync(id, request, cancellationToken);
+
+        public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+            => _inner.DeleteAsync(id, cancellationToken);
+
+        public void Clear() => _inner.Clear();
     }
 }
