@@ -10,7 +10,7 @@ public static class HealthFeatureExtensions
     public static IServiceCollection AddHealthFeature(this IServiceCollection services)
     {
         services.AddHealthChecks()
-            .AddDbContextCheck<AppDbContext>(tags: new[] { "ready" });
+            .AddDbContextCheck<AppDbContext>(tags: ["ready"]);
 
         return services;
     }
@@ -21,13 +21,13 @@ public static class HealthFeatureExtensions
         {
             Predicate = _ => false,
             ResponseWriter = WriteHealthResponse
-        });
+        }).DisableRateLimiting();
 
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains("ready"),
             ResponseWriter = WriteHealthResponse
-        });
+        }).DisableRateLimiting();
 
         return endpoints;
     }

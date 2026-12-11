@@ -1,7 +1,8 @@
 using UniversityManagement.Api.Data;
-using UniversityManagement.Api.Features.Health;
 using UniversityManagement.Api.Common;
 using UniversityManagement.Api.Features.Courses;
+using UniversityManagement.Api.Features.Health;
+using UniversityManagement.Api.Features.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -23,16 +24,19 @@ builder.Services.AddOptions<UniversityOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddHealthFeature();
+builder.Services.AddRateLimitingFeature(builder.Configuration);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddHealthFeature();
 builder.Services.AddCoursesFeature();
 
 var app = builder.Build();
 
 // HTTP-конвеєр.
 app.UseSerilogRequestLogging();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
@@ -40,7 +44,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapControllers();
+app.MapControllers().RequireRateLimiting(RateLimitingOptions.PolicyName);
 app.MapHealthFeature();
 
 app.Run();
