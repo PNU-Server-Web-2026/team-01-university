@@ -97,6 +97,56 @@ public sealed class LocalFileStorageTests : IDisposable
         await Assert.ThrowsAsync<ArgumentNullException>(() => _storage.SaveAsync(null!, "txt"));
     }
 
+    [Fact]
+    public async Task SaveAsync_Cancelled_RemovesEmptyFile()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _storage.SaveAsync(new MemoryStream(Encoding.UTF8.GetBytes("data")), "txt", cts.Token));
+
+        AssertNoFilesLeftBehind();
+    }
+
+    [Fact]
+    public async Task SaveAsync_CancelledDuringCopy_RemovesPartialFile()
+    {
+        var content = new FaultingReadStream(Encoding.UTF8.GetBytes("partially written"), new OperationCanceledException());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _storage.SaveAsync(content, "txt"));
+
+        AssertNoFilesLeftBehind();
+    }
+
+    [Fact]
+    public async Task SaveAsync_ContentReadFails_RemovesPartialFile()
+    {
+        var content = new FaultingReadStream(Encoding.UTF8.GetBytes("partially written"), new IOException("Simulated read failure."));
+
+        var exception = await Assert.ThrowsAsync<IOException>(() => _storage.SaveAsync(content, "txt"));
+
+        Assert.Equal("Simulated read failure.", exception.Message);
+        AssertNoFilesLeftBehind();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhileStreamOpen_DeletesFileAndKeepsStreamReadable()
+    {
+        var key = await _storage.SaveAsync(new MemoryStream(Encoding.UTF8.GetBytes("photo")), "jpg");
+
+        await using var stream = await _storage.OpenReadAsync(key);
+        Assert.NotNull(stream);
+
+        // На Windows без FileShare.Delete цей виклик падає з IOException.
+        Assert.True(await _storage.DeleteAsync(key));
+        Assert.False(File.Exists(Path.Combine(_rootPath, key)));
+
+        // Уже відкритий потік лишається придатним для читання.
+        using var reader = new StreamReader(stream!);
+        Assert.Equal("photo", await reader.ReadToEndAsync());
+    }
+
     [Theory]
     [InlineData("../../etc/passwd")]
     [InlineData("..\\..\\windows\\system32\\drivers\\etc\\hosts")]
@@ -139,5 +189,58 @@ public sealed class LocalFileStorageTests : IDisposable
         {
             File.Delete(outsidePath);
         }
+    }
+
+    private void AssertNoFilesLeftBehind()
+    {
+        Assert.Empty(Directory.GetFiles(_rootPath));
+    }
+
+    /// <summary>
+    /// Потік, який віддає частину даних, а потім падає заданим винятком —
+    /// моделює скасування або помилку читання посеред запису файлу.
+    /// </summary>
+    private sealed class FaultingReadStream(byte[] payload, Exception failure) : Stream
+    {
+        private bool _payloadDelivered;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw failure;
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (_payloadDelivered)
+            {
+                return ValueTask.FromException<int>(failure);
+            }
+
+            _payloadDelivered = true;
+            var count = Math.Min(payload.Length, buffer.Length);
+            payload.AsMemory(0, count).CopyTo(buffer);
+            return ValueTask.FromResult(count);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

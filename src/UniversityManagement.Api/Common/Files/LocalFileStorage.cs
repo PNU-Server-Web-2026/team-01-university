@@ -45,9 +45,25 @@ public sealed class LocalFileStorage : IFileStorage
         // Ключ згенерований тут — безпечний; ResolvePath все одно застосовується для єдинообразності.
         var path = ResolveFullPath(key);
 
-        await using (var fileStream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        var fileCreated = false;
+        try
         {
-            await content.CopyToAsync(fileStream, cancellationToken);
+            await using (var fileStream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                fileCreated = true;
+                await content.CopyToAsync(fileStream, cancellationToken);
+            }
+        }
+        catch
+        {
+            // Невдалий запис не повинен лишати по собі порожній або частковий файл:
+            // інакше ключ не повертається, а сміття накопичується у сховищі.
+            if (fileCreated)
+            {
+                TryDeleteFile(path);
+            }
+
+            throw;
         }
 
         return key;
@@ -61,7 +77,16 @@ public sealed class LocalFileStorage : IFileStorage
             return Task.FromResult<Stream?>(null);
         }
 
-        Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        // FileShare.Delete дозволяє видаляти файл, поки його читають (наприклад,
+        // старе фото під час заміни). Без цього прапорця DeleteAsync на Windows
+        // падає з IOException, доки потік відкритий.
+        Stream stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read | FileShare.Delete,
+            bufferSize: 4096,
+            FileOptions.Asynchronous);
         return Task.FromResult<Stream?>(stream);
     }
 
@@ -75,6 +100,27 @@ public sealed class LocalFileStorage : IFileStorage
 
         File.Delete(path);
         return Task.FromResult(true);
+    }
+
+    /// <summary>
+    /// Прибирає файл, створений невдалим записом. Помилку видалення навмисно
+    /// ковтаємо, щоб не замінити нею первинну причину збою запису.
+    /// </summary>
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // Файл може бути ще зайнятий іншим процесом — це не привід
+            // приховувати помилку запису.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Немає прав на видалення — див. коментар вище.
+        }
     }
 
     /// <summary>
