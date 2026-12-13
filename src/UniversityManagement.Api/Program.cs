@@ -1,6 +1,7 @@
 using UniversityManagement.Api.Data;
 using UniversityManagement.Api.Features.Health;
 using UniversityManagement.Api.Common;
+using UniversityManagement.Api.Common.Files;
 using UniversityManagement.Api.Features.Courses;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -28,6 +29,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddHealthFeature();
 builder.Services.AddCoursesFeature();
+builder.Services.AddFileStorage();
 
 var app = builder.Build();
 
