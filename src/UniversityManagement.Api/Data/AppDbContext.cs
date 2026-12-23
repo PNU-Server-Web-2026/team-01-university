@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using UniversityManagement.Api.Features.Students;
 
 namespace UniversityManagement.Api.Data;
 
@@ -9,7 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     // Сутності (DbSet<T>) додаються в задачах, наприклад:
     // public DbSet<Hotel> Hotels => Set<Hotel>();
-
+    public DbSet<Student> Students => Set<Student>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
