@@ -26,15 +26,9 @@ public sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
             .HasMaxLength(255)
             .IsRequired();
 
-        builder.HasIndex(x => x.Email)
-            .IsUnique();
-
         builder.Property(x => x.RecordBookNumber)
             .HasMaxLength(8)
             .IsRequired();
-
-        builder.HasIndex(x => x.RecordBookNumber)
-            .IsUnique();
 
         builder.Property(x => x.BirthDate)
             .IsRequired();

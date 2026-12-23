@@ -29,18 +29,6 @@ namespace UniversityManagement.Api.Migrations
                     table.PrimaryKey("PK_Students", x => x.Id);
                     table.CheckConstraint("CK_Students_RecordBookNumber", "\"RecordBookNumber\" ~ '^[0-9]{8}$'");
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Students_Email",
-                table: "Students",
-                column: "Email",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Students_RecordBookNumber",
-                table: "Students",
-                column: "RecordBookNumber",
-                unique: true);
         }
 
         /// <inheritdoc />

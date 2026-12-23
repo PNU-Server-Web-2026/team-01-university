@@ -46,11 +46,11 @@ erDiagram
         int Id PK
         string FirstName "До 100 символів"
         string LastName "До 100 символів"
-        string Email "Унікальне, до 255 символів"
-        string RecordBookNumber "Унікальне, рівно 8 цифр"
+        string Email "До 255 символів (унікальність — #29)"
+        string RecordBookNumber "Рівно 8 цифр (унікальність — #29)"
         date BirthDate
-        int StudyGroupId FK
-        string PhotoUrl "Шлях до файлу"
+        int StudyGroupId FK "Заплановано — #31"
+        string PhotoUrl "Заплановано — #77"
     }
 
     Enrollment {
