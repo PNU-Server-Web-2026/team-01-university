@@ -11,7 +11,7 @@ using UniversityManagement.Api.Data;
 namespace UniversityManagement.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261129150754_AddStudyGroup")]
+    [Migration("20261223181838_AddStudyGroup")]
     partial class AddStudyGroup
     {
         /// <inheritdoc />

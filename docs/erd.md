@@ -37,7 +37,7 @@ erDiagram
 
     StudyGroup {
         int Id PK
-        string Name "Унікальне, до 32 символів"
+        string Name "До 20 символів"
         int Year "1-6"
         string Specialty "До 200 символів"
     }

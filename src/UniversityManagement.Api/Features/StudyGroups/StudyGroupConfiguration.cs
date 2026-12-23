@@ -13,11 +13,8 @@ public sealed class StudyGroupConfiguration : IEntityTypeConfiguration<StudyGrou
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)
-            .HasMaxLength(32)
+            .HasMaxLength(20)
             .IsRequired();
-
-        builder.HasIndex(x => x.Name)
-            .IsUnique();
 
         builder.Property(x => x.Year)
             .IsRequired();
