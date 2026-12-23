@@ -2,16 +2,23 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog.Core;
 using System.Linq;
 using System.Threading.Tasks;
 using Testcontainers.PostgreSql;
+using UniversityManagement.Api.Data;
+using UniversityManagement.Api.Tests.Features.Logging;
 using Xunit;
-using UniversityManagement.Api.Data; 
 
 namespace UniversityManagement.Api.Tests;
 
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    /// <summary>
+    /// Збирає всі події Serilog цього тестового хоста (через ReadFrom.Services).
+    /// </summary>
+    public CollectingSink LogSink { get; } = new();
+
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder()
         .WithImage("postgres:15-alpine")
         .WithDatabase("university_test_db")
@@ -35,8 +42,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment("Testing");
         builder.ConfigureServices(services =>
         {
+            services.AddSingleton<ILogEventSink>(LogSink);
+
             // Видаляємо оригінальну реєстрацію DbContext Options з Program.cs
             var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
             if (descriptor != null)
